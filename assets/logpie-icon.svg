@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="tail" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b8fd0"/>
+      <stop offset="1" stop-color="#14527e"/>
+    </linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3aa0e0"/>
+      <stop offset="1" stop-color="#1d5f99"/>
+    </linearGradient>
+    <filter id="edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="12" result="d"/>
+      <feFlood flood-color="#dbe4f0" flood-opacity="0.95"/>
+      <feComposite in2="d" operator="in" result="o"/>
+      <feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#edge)" transform="translate(512 512) scale(1.22) translate(-590 -530)">
+    <!-- long tail -->
+    <path d="M470 555 L 215 775 C 222 805, 250 820, 278 812 L 530 630 Z" fill="url(#tail)"/>
+
+    <!-- body -->
+    <ellipse cx="560" cy="520" rx="200" ry="135" transform="rotate(-28 560 520)" fill="#1b1f2b"/>
+    <!-- white belly -->
+    <ellipse cx="625" cy="585" rx="120" ry="78" transform="rotate(-28 625 585)" fill="#f4f6fb"/>
+
+    <!-- wing with white patch -->
+    <path d="M410 500 C 500 410, 640 420, 700 480 C 640 560, 520 600, 420 600 Z" fill="url(#wing)"/>
+    <path d="M470 470 C 540 440, 620 450, 660 480 C 600 500, 530 505, 470 490 Z" fill="#f4f6fb"/>
+
+    <!-- head -->
+    <circle cx="720" cy="355" r="108" fill="#1b1f2b"/>
+    <!-- beak -->
+    <path d="M815 330 L 915 378 L 812 402 Z" fill="#3b4256"/>
+    <!-- eye -->
+    <circle cx="745" cy="335" r="28" fill="#fff"/>
+    <circle cx="752" cy="338" r="16" fill="#111"/>
+
+    <!-- a log page held in the beak -->
+    <g transform="rotate(14 890 470)">
+      <rect x="830" y="385" width="120" height="160" rx="14" fill="#fff6d8"/>
+      <rect x="852" y="420" width="76" height="14" rx="7" fill="#d9a521"/>
+      <rect x="852" y="452" width="60" height="14" rx="7" fill="#e0245e"/>
+      <rect x="852" y="484" width="76" height="14" rx="7" fill="#d9a521"/>
+    </g>
+  </g>
+</svg>
