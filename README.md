@@ -81,6 +81,12 @@ its exe.
 
 Issues and releases: <https://github.com/builtwithrust/logpie>
 
+## Releases
+
+Download the newest from [Releases](https://github.com/builtwithrust/logpie/releases/latest): unpack the zip into a folder of its own and start `logpie.exe`.
+
+Releases are made by the workflow in `.github/workflows/build.yml`, not by hand: it runs the tests, builds the exe, zips and signs it (`scripts/package.py`), and publishes it when the version in `Cargo.toml` has no release yet.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
