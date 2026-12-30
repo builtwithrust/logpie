@@ -1,0 +1,46 @@
+# Standalone package — do not join the parent LogPie workspace.
+[workspace]
+
+[package]
+name = "logpie-tauri"
+version = "0.0.1"
+description = "LogPie desktop UI (Tauri 2)"
+edition = "2021"
+authors = ["builtwithrust@gmail.com"]
+repository = "https://github.com/builtwithrust/logpie"
+publish = false
+
+[lib]
+name = "logpie_tauri_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "logpie"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+logpie-core = { path = "../../core" }
+logpie-storage = { path = "../../storage" }
+app-update = { path = "../../update" }
+logpie-server = { path = "../../server" }
+
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+chrono = { version = "0.4", features = ["serde"] }
+parking_lot = "0.12"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "sync", "time", "macros"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std", "ansi"] }
+open = "5"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "z"
+strip = true

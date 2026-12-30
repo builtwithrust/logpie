@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LogPie</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="updates.css" />
+</head>
+<body>
+  <!-- Custom Frameless Titlebar -->
+  <header class="titlebar" data-tauri-drag-region>
+    <div class="titlebar-left" data-tauri-drag-region>
+      <img class="brand-logo" src="logo.png" alt="" width="20" height="20" data-tauri-drag-region />
+      <span class="brand-title">LogPie</span>
+      <span id="status-pill" class="status-pill stopped">
+        <span class="dot"></span>
+        <span id="status-pill-text">Stopped</span>
+      </span>
+    </div>
+    <div class="titlebar-right">
+      <button id="btn-toggle-server" class="btn btn-primary btn-sm">Start Server</button>
+      <button id="btn-theme" class="icon-btn" type="button" title="Toggle Dark/Light Theme" aria-label="Toggle Dark/Light Theme">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+          <path fill="currentColor" d="M8 1.5A6.5 6.5 0 0 0 8 14.5Z"/>
+        </svg>
+      </button>
+      <button id="openAbout" class="icon-btn" type="button" title="About" aria-label="About">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path fill="currentColor" d="M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm0 3.1a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Zm-.75 2.9h1.5v4h-1.5v-4Z"/>
+        </svg>
+      </button>
+      <button id="win-min" class="win-btn" title="Minimize">─</button>
+      <button id="win-max" class="win-btn" title="Maximize">□</button>
+      <button id="win-close" class="win-btn close" title="Close">✕</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <nav class="nav-rail">
+      <button class="nav-item active" data-view="live" title="Live Syslog Viewer">
+        <span class="nav-icon">⚡</span>
+        <span class="nav-label">Live</span>
+      </button>
+      <button class="nav-item" data-view="devices" title="Connected Devices">
+        <span class="nav-icon">🖥</span>
+        <span class="nav-label">Devices</span>
+      </button>
+      <button class="nav-item" data-view="files" title="Log Files (logs/)">
+        <span class="nav-icon">📁</span>
+        <span class="nav-label">Files</span>
+      </button>
+      <button class="nav-item" data-view="setup" title="MikroTik & Quick Setup">
+        <span class="nav-icon">⚙</span>
+        <span class="nav-label">Setup</span>
+      </button>
+      <button id="nav-settings" class="nav-item" data-view="settings" title="Server & Storage Settings">
+        <span class="nav-icon">🛠</span>
+        <span class="nav-label">Config</span>
+      </button>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="main-area">
+      <!-- KPI Strip -->
+      <section class="kpi-strip">
+        <div class="kpi-card">
+          <div class="kpi-label">Listener</div>
+          <div class="kpi-value" id="kpi-listener">UDP 514 / TCP 514</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Received</div>
+          <div class="kpi-value" id="kpi-total">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Rate</div>
+          <div class="kpi-value" id="kpi-rate">0 /s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Devices</div>
+          <div class="kpi-value" id="kpi-devices">0</div>
+        </div>
+        <div class="kpi-card kpi-warn">
+          <div class="kpi-label">Warnings</div>
+          <div class="kpi-value" id="kpi-warns">0</div>
+        </div>
+        <div class="kpi-card kpi-err">
+          <div class="kpi-label">Errors / Crit</div>
+          <div class="kpi-value" id="kpi-errs">0</div>
+        </div>
+      </section>
+
+      <!-- VIEW 1: LIVE LOGS -->
+      <section id="view-live" class="view active">
+        <div class="toolbar">
+          <input id="filter-search" class="input search-input" type="text" placeholder="Search message, IP, host, topic, explanation..." />
+          <select id="filter-device" class="select">
+            <option value="">All Devices</option>
+          </select>
+          <div class="sev-pills" id="sev-pills">
+            <button class="sev-pill active" data-sev="all">All</button>
+            <button class="sev-pill sev-err" data-sev="0,1,2,3">Err+</button>
+            <button class="sev-pill sev-warn" data-sev="4">Warn</button>
+            <button class="sev-pill sev-notice" data-sev="5">Notice</button>
+            <button class="sev-pill sev-info" data-sev="6">Info</button>
+            <button class="sev-pill sev-debug" data-sev="7">Debug</button>
+          </div>
+          <button id="btn-pause" class="btn btn-ghost btn-sm">Pause</button>
+          <button id="btn-test-pkt" class="btn btn-ghost btn-sm" title="Send sample MikroTik syslog packets">Test Packet</button>
+          <button id="btn-export" class="btn btn-ghost btn-sm">Export</button>
+          <button id="btn-clear" class="btn btn-danger btn-sm">Clear</button>
+        </div>
+
+        <div class="split-pane">
+          <div class="table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th style="width:92px">Time</th>
+                  <th style="width:78px">Severity</th>
+                  <th style="width:130px">Device / IP</th>
+                  <th style="width:125px">Topic / App</th>
+                  <th>Message</th>
+                </tr>
+              </thead>
+              <tbody id="log-tbody"></tbody>
+            </table>
+            <div id="empty-state" class="empty-state">
+              <div class="empty-title">Waiting for syslog messages...</div>
+              <div class="empty-sub">Point your MikroTik or network device to this PC on UDP/TCP 514, or click <strong>Test Packet</strong> above.</div>
+            </div>
+          </div>
+
+          <!-- Log Inspector Pane -->
+          <aside class="inspector" id="inspector">
+            <div class="inspector-header">
+              <span>Log Inspector</span>
+              <button id="btn-copy-raw" class="btn btn-ghost btn-xs">Copy Raw</button>
+            </div>
+            <div id="inspector-body" class="inspector-body">
+              <div class="inspector-placeholder">
+                Select any log row to see its plain-English explanation, parsed MikroTik fields, RFC facility/severity meaning, and raw packet.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: DEVICES -->
+      <section id="view-devices" class="view">
+        <div class="panel-header">
+          <h2>Discovered Syslog Devices</h2>
+          <button id="btn-refresh-devices" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <div class="table-wrap full-table">
+          <table class="log-table">
+            <thead>
+              <tr>
+                <th>IP Address</th>
+                <th>Hostname</th>
+                <th>Alias (Click to Rename)</th>
+                <th>Messages</th>
+                <th>Warnings</th>
+                <th>Errors</th>
+                <th>Last Seen</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="devices-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW 3: LOG FILES -->
+      <section id="view-files" class="view">
+        <div class="panel-header">
+          <h2>Saved Text Logs (<code>logs/</code>)</h2>
+          <div class="row-actions">
+            <button id="btn-open-logs-dir" class="btn btn-ghost btn-sm">Open Folder</button>
+            <button id="btn-refresh-files" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+        </div>
+        <div class="files-split">
+          <div class="files-list" id="files-list"></div>
+          <div class="file-viewer">
+            <div class="file-viewer-header" id="file-viewer-title">Select a .log file to inspect</div>
+            <pre class="file-viewer-content" id="file-viewer-content"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: QUICK SETUP (MIKROTIK + FIREWALL) -->
+      <section id="view-setup" class="view">
+        <div class="setup-grid">
+          <div class="card">
+            <h3>1. Your Syslog Server Address</h3>
+            <p class="muted">Detected local LAN IP(s) on this Windows machine:</p>
+            <div id="local-ips-list" class="ip-chips"></div>
+            <p class="muted" style="margin-top:10px">Logs folder: <code id="setup-logs-dir"></code></p>
+          </div>
+
+          <div class="card">
+            <h3>2. MikroTik RouterOS Copy-Paste Setup</h3>
+            <p class="muted">Paste these commands into WinBox Terminal or SSH on your MikroTik:</p>
+            <pre class="code-block" id="mikrotik-snippet"></pre>
+            <button id="btn-copy-mikrotik" class="btn btn-primary btn-sm">Copy RouterOS Commands</button>
+          </div>
+
+          <div class="card">
+            <h3>3. Windows Firewall (Allow Inbound Port 514)</h3>
+            <p class="muted">If MikroTik logs don't arrive, run this once in an elevated PowerShell:</p>
+            <pre class="code-block" id="firewall-snippet"></pre>
+            <button id="btn-copy-firewall" class="btn btn-ghost btn-sm">Copy PowerShell Rule</button>
+          </div>
+
+          <div class="card">
+            <h3>4. Quick Test Generator</h3>
+            <p class="muted">Send realistic MikroTik test packets to localhost to verify parsing &amp; storage:</p>
+            <div class="row-actions" style="flex-wrap:wrap; margin-top:10px;">
+              <button class="btn btn-ghost btn-sm test-kind" data-kind="firewall">Firewall Drop/Fwd</button>
+              <button class="btn btn-ghost btn-sm test-kind" data-kind="dhcp">DHCP Lease</button>
+              <button class="btn btn-ghost btn-sm test-kind" data-kind="auth_fail">Login Failure</button>
+              <button class="btn btn-ghost btn-sm test-kind" data-kind="link_down">Interface Link Down</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: SETTINGS -->
+      <section id="view-settings" class="view">
+        <div class="card settings-card">
+          <h3>Listener &amp; Storage Configuration</h3>
+          <div class="form-grid">
+            <label>Bind Address
+              <input id="cfg-bind" class="input" type="text" value="0.0.0.0" />
+            </label>
+            <label>UDP Port
+              <input id="cfg-udp-port" class="input" type="number" min="1" max="65535" value="514" />
+            </label>
+            <label>TCP Port
+              <input id="cfg-tcp-port" class="input" type="number" min="1" max="65535" value="514" />
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-udp-enabled" type="checkbox" checked /> Enable UDP Listener
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-tcp-enabled" type="checkbox" checked /> Enable TCP Listener
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-auto-start" type="checkbox" checked /> Auto-start server on launch
+            </label>
+            <label class="checkbox-label">
+              <input id="cfg-write-text" type="checkbox" checked /> Save raw text logs in <code>logs/</code>
+            </label>
+            <label>Log File Layout
+              <select id="cfg-layout" class="select">
+                <option value="daily">Single daily file (logs/YYYY-MM-DD.log)</option>
+                <option value="per_device_daily">Per-device folders (logs/IP/YYYY-MM-DD.log)</option>
+              </select>
+            </label>
+            <label>Max SQLite Index Rows
+              <input id="cfg-max-rows" class="input" type="number" min="1000" max="2000000" value="200000" />
+            </label>
+          </div>
+          <div class="row-actions" style="margin-top:16px">
+            <button id="btn-save-cfg" class="btn btn-primary">Save &amp; Restart Listener</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- About, from the title bar -->
+  <div id="about-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="card about-card">
+      <div class="about-who">
+        <img src="logo.png" alt="" width="96" height="96" />
+        <h2 id="about-title">LogPie</h2>
+        <p>Version <span id="about-version">…</span></p>
+        <p class="about-links">Author: <a href="#" id="about-author" class="about-link"></a><br />GitHub: <a href="#" id="about-repository" class="about-link"></a></p>
+      </div>
+      <div id="updates" class="about-updates" data-name="LogPie" data-badge="openAbout"
+        data-note="LogPie restarts to update and misses the messages sent in those few seconds."></div>
+      <div class="row-actions about-actions">
+        <button id="about-close" class="btn btn-primary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+  <script type="module" src="updates.js"></script>
+</body>
+</html>
